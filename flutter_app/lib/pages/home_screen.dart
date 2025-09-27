@@ -1,12 +1,11 @@
-//lib/pages/home_screen.dart
-
+// lib/pages/home_screen.dart (Updated Fixed Version)
 import 'package:flutter/material.dart';
 import 'package:flutter_app/model/meeting_details.dart';
 import 'package:flutter_app/pages/join_meeting.dart';
 import 'package:snippet_coder_utils/FormHelper.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:flutter_app/api/meeting_api.dart'; // Added for startMeeting and joinMeeting
+import 'package:flutter_app/api/meeting_api.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -17,7 +16,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   static final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  String? meetingId; // Added missing meetingId variable
+  String? meetingId;
 
   @override
   Widget build(BuildContext context) {
@@ -48,16 +47,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 fontSize: 25,
               ),
             ),
-            const SizedBox(
-              height: 20,
-            ),
+            const SizedBox(height: 20),
             FormHelper.inputFieldWidget(
               context,
               "meeting_id",
               "Enter Meeting ID",
               (val) {
                 if (val.isEmpty) {
-                  return "meeting ID can't be empty";
+                  return "Meeting ID can't be empty";
                 }
                 return null;
               },
@@ -68,15 +65,13 @@ class _HomeScreenState extends State<HomeScreen> {
               borderFocusColor: Colors.redAccent,
               borderColor: Colors.grey,
             ),
-            const SizedBox(
-              height: 20,
-            ),
+            const SizedBox(height: 20),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 Flexible(
                   child: FormHelper.submitButton(
-                    "Join meeting",
+                    "Join Meeting",
                     () {
                       if (validateAndSave()) {
                         validateMeeting(meetingId!);
@@ -84,15 +79,18 @@ class _HomeScreenState extends State<HomeScreen> {
                     },
                   ),
                 ),
-                Flexible( // Added comma before this widget
+                Flexible(
                   child: FormHelper.submitButton(
-                    "Start meeting",
+                    "Start Meeting",
                     () async {
                       var response = await startMeeting();
-                      final body = json.decode(response!.body);
-                      
-                      final meetId = body['data']; // Fixed to use String
-                      validateMeeting(meetId);
+                      if (response != null) {
+                        final body = json.decode(response.body);
+                        final meetId = body['data']['id'];
+                        validateMeeting(meetId);
+                      } else {
+                        showErrorDialog("Failed to start meeting");
+                      }
                     },
                   ),
                 ),
@@ -109,18 +107,22 @@ class _HomeScreenState extends State<HomeScreen> {
       http.Response response = await joinMeeting(meetingId);
       var data = json.decode(response.body);
       final meetingDetails = MeetingDetails.fromJson(data["data"]);
-      goToJoiningScreen(meetingDetails); // Used meetingDetails to fix unused variable
+      goToJoiningScreen(meetingDetails);
     } catch (error) {
-      FormHelper.showSimpleAlertDialog(
-        context,
-        "Meeting App",
-        "Invalid meeting ID",
-        "OK",
-        () {
-          Navigator.of(context).pop();
-        },
-      );
+      showErrorDialog("Invalid meeting ID");
     }
+  }
+
+  void showErrorDialog(String message) {
+    FormHelper.showSimpleAlertDialog(
+      context,
+      "Meeting App",
+      message,
+      "OK",
+      () {
+        Navigator.of(context).pop();
+      },
+    );
   }
 
   void goToJoiningScreen(MeetingDetails meetingDetails) {
@@ -134,19 +136,8 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void GlobalScreen(MeetingDetails meetingDetails) { // Fixed missing return type
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => JoinScreen(
-          meetingDetails: meetingDetails,
-        ),
-      ),
-    );
-  }
-
   bool validateAndSave() {
-    final form = _formKey.currentState; // Fixed static access
+    final form = _formKey.currentState;
     if (form!.validate()) {
       form.save();
       return true;

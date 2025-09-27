@@ -1,4 +1,4 @@
-// meeting-server.js (Fixed)
+// meeting-server.js
 const meetingHelper = require("./utils/meeting-helper");
 const { meetingPayloadEnum } = require("./utils/meeting-payload.enum");
 
@@ -12,17 +12,26 @@ function parseMessage(message) {
 }
 
 function listenMessage(meetingId, socket, meetingServer) {
-    socket.on('message', (message) => handleMessage(meetingId, socket, message, meetingServer)); // Fixed: pass message parameter
+    socket.on('message', (message) => {
+        handleMessage(meetingId, socket, message, meetingServer);
+    });
+    
+    socket.on('disconnect', () => {
+        console.log(`User disconnected from meeting ${meetingId}`);
+        // Handle user disconnect cleanup here if needed
+    });
 }
 
-function handleMessage(meetingId, socket, message, meetingServer) { // Fixed: parameter order (message before meetingServer)
-    var payload = "";
+function handleMessage(meetingId, socket, message, meetingServer) {
+    let payload;
 
     if (typeof message === 'string') {
         payload = parseMessage(message);
     } else {
         payload = message;
     }
+
+    console.log(`Handling message type: ${payload.type} for meeting: ${meetingId}`);
 
     switch (payload.type) {
         case meetingPayloadEnum.JOIN_MEETING:
@@ -37,8 +46,8 @@ function handleMessage(meetingId, socket, message, meetingServer) { // Fixed: pa
         case meetingPayloadEnum.ICECANDIDATE:
             meetingHelper.forwardIceCandidate(meetingId, socket, meetingServer, payload);
             break;
-        case meetingPayloadEnum.ANSWER_SDP: // Fixed: ANSER_SDP -> ANSWER_SDP
-            meetingHelper.forwardAnswerSDP(meetingId, socket, meetingServer, payload); // Fixed: forwardAnserSDP -> forwardAnswerSDP (assuming helper method matches)
+        case meetingPayloadEnum.ANSWER_SDP:
+            meetingHelper.forwardAnswerSDP(meetingId, socket, meetingServer, payload);
             break;
         case meetingPayloadEnum.LEAVE_MEETING:
             meetingHelper.userLeft(meetingId, socket, meetingServer, payload);
@@ -46,28 +55,41 @@ function handleMessage(meetingId, socket, message, meetingServer) { // Fixed: pa
         case meetingPayloadEnum.END_MEETING:
             meetingHelper.endMeeting(meetingId, socket, meetingServer, payload);
             break;
-
         case meetingPayloadEnum.VIDEO_TOGGLE:
         case meetingPayloadEnum.AUDIO_TOGGLE:
             meetingHelper.forwardEvent(meetingId, socket, meetingServer, payload);
             break;
-
         case meetingPayloadEnum.UNKNOWN:
+            console.log('Unknown message type received');
             break;
-
         default:
+            console.log(`Unhandled message type: ${payload.type}`);
             break;
     }
 }
 
-function initMeetingServer(server) { // Fixed: consistent naming
-    const io = require("socket.io")(server); // Fixed: renamed to io to avoid confusion with parameter
-
-    io.on('connection', socket => { // Fixed: use io instead of meetingServer
-        const meetingId = socket.handshake.query.id;
-
-        listenMessage(meetingId, socket, io); // Fixed: pass io as meetingServer
+function initMeetingServer(server) {
+    const io = require("socket.io")(server, {
+        cors: {
+            origin: "*",
+            methods: ["GET", "POST"]
+        }
     });
+
+    io.on('connection', socket => {
+        const meetingId = socket.handshake.query.id;
+        console.log(`New connection for meeting: ${meetingId}, socket: ${socket.id}`);
+        
+        if (!meetingId) {
+            console.log('No meeting ID provided, disconnecting socket');
+            socket.disconnect();
+            return;
+        }
+
+        listenMessage(meetingId, socket, io);
+    });
+
+    return io;
 }
 
 module.exports = {

@@ -1,5 +1,5 @@
+// models/meeting-user.model.js
 const mongoose = require("mongoose");
-const { Schema } = mongoose;
 
 const meetingUserSchema = new mongoose.Schema(
     {
@@ -10,14 +10,14 @@ const meetingUserSchema = new mongoose.Schema(
             type: mongoose.Schema.Types.ObjectId,
             ref: "Meeting",
         },
-        UserId: {
+        userId: {
             type: String,
             required: true
         },
         joined: {
             type: Boolean,
             required: true,
-            // default: false
+            default: false
         },
         name: {
             type: String,
@@ -26,7 +26,7 @@ const meetingUserSchema = new mongoose.Schema(
         isAlive: {
             type: Boolean,
             required: true,
-            // default: true
+            default: true
         }
     }, 
     { 
@@ -34,11 +34,11 @@ const meetingUserSchema = new mongoose.Schema(
     }
 );
 
-// Create index for better query performance
+// Create indexes for better query performance
 meetingUserSchema.index({ meetingId: 1 });
-meetingUserSchema.index({ UserId: 1 });
+meetingUserSchema.index({ userId: 1 });
 meetingUserSchema.index({ socketId: 1 });
 
 const MeetingUser = mongoose.model("MeetingUser", meetingUserSchema);
 
-module.exports = MeetingUser;
+module.exports = { meetingUser: MeetingUser };

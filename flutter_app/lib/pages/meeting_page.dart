@@ -1,21 +1,20 @@
+// lib/pages/meeting_page.dart (Updated Fixed Version)
 import 'package:flutter/material.dart';
 import 'package:flutter_app/widgets/controller_panel.dart';
 import 'package:flutter_app/widgets/remote_connection.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:flutter_app/pages/home_screen.dart';
-import 'package:flutter_app/api/meeting_api.dart';
 import 'package:flutter_app/model/meeting_details.dart';
-import 'package:flutter_app/';
-
-// Assume MeetingDetail is defined in another file, e.g., import 'package:viedeo_application/models/meeting_detail.dart';
+import 'package:flutter_app/webrtc/webrtc_meeting_helper.dart';
+import 'package:flutter_app/utils/user.utils.dart';
 
 class MeetingPage extends StatefulWidget {
   final String? meetingId;
   final String? name;
-  final MeetingDetail meetingDetail;
+  final MeetingDetails meetingDetail;
 
   const MeetingPage({
-    super.key, // Fixed: Use super.key instead of key? key
+    super.key,
     this.meetingId,
     this.name,
     required this.meetingDetail,
@@ -33,7 +32,7 @@ class _MeetingPageState extends State<MeetingPage> {
   };
 
   bool isConnectionFailed = false;
-  WebRTCMeetingHelper? meetingHelper; // Added nullable type
+  WebRTCMeetingHelper? meetingHelper;
 
   @override
   Widget build(BuildContext context) {
@@ -46,105 +45,74 @@ class _MeetingPageState extends State<MeetingPage> {
         videoEnabled: isVideoEnabled(),
         audioEnabled: isAudioEnabled(),
         isConnectionFailed: isConnectionFailed,
-        onMeetingReConnect: onReConnect, // Fixed method name
+        onMeetingReConnect: onReConnect,
         onMeetingEnd: onMeetingEnd,
       ),
     );
   }
 
-  void startMeeting() async { // Added async
-    final String userId = await loadUserId(); // Fixed method name
+  void startMeeting() async {
+    final String userId = await loadUserId();
     meetingHelper = WebRTCMeetingHelper(
-      uri: "http://192.168.43.1:4000", // Fixed URI
+      uri: "http://192.168.1.6:4000",
       meetingId: widget.meetingId,
       userId: userId,
       userName: widget.name,
     );
 
-    MediaStream _localStream = await navigator.mediaDevices.getUserMedia(mediaConstraints);
+    try {
+      MediaStream localStream = await navigator.mediaDevices.getUserMedia(mediaConstraints);
+      _localRenderer.srcObject = localStream;
+      meetingHelper!.stream = localStream;
 
-    _localRenderer.srcObject = _localStream; // Fixed assignment
-    meetingHelper!.stream = _localStream; // Fixed property name
-
-    meetingHelper!.on(
-      "open",
-      context,
-      (ev, context) {
+      meetingHelper!.on("open", context, (ev, context) {
         setState(() {
           isConnectionFailed = false;
         });
-      }
-    );
+      });
 
-    meetingHelper!.on(
-      "connection",
-      context,
-      (ev, context) {
+      meetingHelper!.on("connection", context, (ev, context) {
         setState(() {
           isConnectionFailed = false;
         });
-      }
-    );
+      });
 
-    meetingHelper!.on(
-      "user_left",
-      context,
-      (ev, context) {
+      meetingHelper!.on("user_left", context, (ev, context) {
         setState(() {
-          isConnectionFailed = false;
+          // Handle user left
         });
-      }
-    );
+      });
 
-    meetingHelper!.on(
-      "video_toggle",
-      context,
-      (ev, context) {
-        setState(() {
-          
-        });
-      }
-    );
-
-    meetingHelper!.on(
-      "audio_toggle",
-      context,
-      (ev, context) {
+      meetingHelper!.on("video_toggle", context, (ev, context) {
         setState(() {});
-      }
-    );
+      });
 
-    meetingHelper!.on(
-      "meeting-ended",
-      context,
-      (ev, context) {
+      meetingHelper!.on("audio_toggle", context, (ev, context) {
+        setState(() {});
+      });
+
+      meetingHelper!.on("meeting-ended", context, (ev, context) {
         onMeetingEnd();
-      },
-    );
+      });
 
-    meetingHelper!.on(
-      "Connection-setting-change",
-      context,
-      (ev, context) {
+      meetingHelper!.on("connection-setting-change", context, (ev, context) {
         setState(() {
           isConnectionFailed = false;
         });
-      },
-    );
+      });
 
-    meetingHelper!.on(
-      "stream-change",
-      context,
-      (ev, context) {
-        setState(() {
-          isConnectionFailed = false;
-        });
-      },
-    );
+      meetingHelper!.on("stream-change", context, (ev, context) {
+        setState(() {});
+      });
 
-    setState(() {
-      
-    });
+      meetingHelper!.connect();
+      setState(() {});
+    } catch (error) {
+      print('Error starting meeting: $error');
+      setState(() {
+        isConnectionFailed = true;
+      });
+    }
   }
 
   initRenderer() async {
@@ -159,13 +127,13 @@ class _MeetingPageState extends State<MeetingPage> {
   }
 
   @override
-  void deactivate() {
-    super.deactivate();
+  void dispose() {
     _localRenderer.dispose();
     if (meetingHelper != null) {
       meetingHelper!.destroy();
       meetingHelper = null;
     }
+    super.dispose();
   }
 
   void onMeetingEnd() {
@@ -176,15 +144,15 @@ class _MeetingPageState extends State<MeetingPage> {
     }
   }
 
-  Widget _buildMeetingRoom() { // Added return type
+  Widget _buildMeetingRoom() {
     return Stack(
       children: [
         meetingHelper != null && meetingHelper!.connections.isNotEmpty ?
         GridView.count(
-          crossAxisCount: meetingHelper!.connections.length < 3 ? 1 : 2, // Fixed property name
-          children: List.generate(meetingHelper!.connections.length, (index) { // Fixed method name
+          crossAxisCount: meetingHelper!.connections.length < 3 ? 1 : 2,
+          children: List.generate(meetingHelper!.connections.length, (index) {
             return Padding(
-              padding: const EdgeInsets.all(1), // Fixed syntax
+              padding: const EdgeInsets.all(1),
               child: RemoteConnection(
                 renderer: meetingHelper!.connections[index].renderer,
                 connection: meetingHelper!.connections[index],
@@ -206,7 +174,7 @@ class _MeetingPageState extends State<MeetingPage> {
           ),
         ),
         Positioned(
-          bottom: 10, 
+          bottom: 100, 
           right: 10,
           child: SizedBox(
             width: 150,
@@ -234,7 +202,7 @@ class _MeetingPageState extends State<MeetingPage> {
     }
   }
 
-  void onReConnect() { // Fixed method name
+  void onReConnect() {
     if (meetingHelper != null) {
       meetingHelper!.reConnect();
     }
@@ -248,16 +216,10 @@ class _MeetingPageState extends State<MeetingPage> {
     return meetingHelper != null ? meetingHelper!.isVideoEnabled() : true;
   }
 
-  void goToHomePage() { // Fixed extra brace
+  void goToHomePage() {
     Navigator.pushReplacement(
       context, 
-      MaterialPageRoute(builder: (context) => HomeScreen()) // Fixed class name
+      MaterialPageRoute(builder: (context) => const HomeScreen())
     );
-  }
-
-  // Placeholder method - you'll need to implement this
-  Future<String> loadUserId() async {
-    // Your implementation here
-    return "user_id";
   }
 }

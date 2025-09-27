@@ -1,8 +1,9 @@
+// services/meeting.service.js
 const { meeting } = require("../models/meeting.model");
-const { meetingUser } = ("../models/meeting-user.model.js");
+const { meetingUser } = require("../models/meeting-user.model");
 
-async function getAllMeetingUsers(meetId, callback) {
-    meetingUser.find({ meetingId: meetId })
+async function getAllMeetingUsers(meetingId, callback) {
+    meetingUser.find({ meetingId: meetingId })
         .then((response) => {
             return callback(null, response);
         }).catch((error) => {
@@ -15,10 +16,10 @@ async function startMeeting(params, callback) {
     meetingSchema
         .save()
         .then((response) => {
-            return callback(null, response)
+            return callback(null, response);
         })
         .catch((error) => {
-            return callback(error)
+            return callback(error);
         });
 }
 
@@ -28,7 +29,10 @@ async function joinMeeting(params, callback) {
     meetingUserModel
         .save()
         .then(async (response) => {
-            await meeting.findOneAndUpdate({ id: params.meetingId }, { $addToSet: { "meetingUsers": meetingUserModel } })
+            await meeting.findByIdAndUpdate(
+                params.meetingId, 
+                { $addToSet: { "meetingUsers": response._id } }
+            );
             return callback(null, response);
         })
         .catch((error) => {
@@ -37,36 +41,40 @@ async function joinMeeting(params, callback) {
 }
 
 async function checkMeetingExists(meetingId, callback) {
-    meeting.findById(meetingId, "hostId,hostName,starttime")
-        .populate("MeetingUsers", "meetingUser")
+    meeting.findById(meetingId, "hostId hostName startTime")
+        .populate("meetingUsers", "userId name")
         .then((response) => {
-            if (!response) callback("Invalid Meeting Id")
-            else callback(null, response);
+            if (!response) {
+                callback("Invalid Meeting ID", null);
+            } else {
+                callback(null, response);
+            }
         })
         .catch((error) => {
-            return callback(error, false)
+            return callback(error, null);
         });
 }
-
-
 
 async function getMeetingUser(params, callback) {
     const { meetingId, userId } = params;
 
-    meetingUser.find({ meetingId, userId })
+    meetingUser.findOne({ meetingId, userId })
         .then((response) => {
-            return callback(null, response[0])
+            return callback(null, response);
         })
         .catch((error) => {
             return callback(error);
         });
 }
 
-
 async function updateMeetingUser(params, callback) {
-    meetingUser.UpdateOne({ userId: params.userId }, { set: params }, { new: true })
+    meetingUser.updateOne(
+        { userId: params.userId }, 
+        { $set: params }, 
+        { new: true }
+    )
         .then((response) => {
-            return callback(null, response)
+            return callback(null, response);
         })
         .catch((error) => {
             return callback(error);
@@ -77,10 +85,9 @@ async function getUserBySocketId(params, callback) {
     const { meetingId, socketId } = params;
 
     meetingUser
-        .find({ meetingId, socketId })
-        .limit(1)
+        .findOne({ meetingId, socketId })
         .then((response) => {
-            return callback(null, response)
+            return callback(null, response);
         })
         .catch((error) => {
             return callback(error);
@@ -89,13 +96,15 @@ async function getUserBySocketId(params, callback) {
 
 async function isMeetingPresent(meetingId, callback) {
     meeting.findById(meetingId)
-        .populate("MeetingUsers", "meetingUser")
         .then((response) => {
-            if (!response) callback("Invalid Meeting Id")
-            else callback(null, true);
+            if (!response) {
+                callback("Invalid Meeting ID", false);
+            } else {
+                callback(null, true);
+            }
         })
         .catch((error) => {
-            return callback(error, false)
+            return callback(error, false);
         });
 }
 

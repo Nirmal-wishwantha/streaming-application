@@ -1,11 +1,16 @@
+// lib/widgets/remote_connection.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 class RemoteConnection extends StatefulWidget {
   final RTCVideoRenderer renderer;
-  final RTCPeerConnection connection;
+  final dynamic connection; // Changed to dynamic to handle custom connection object
 
-  const RemoteConnection({required this.renderer, required this.connection});
+  const RemoteConnection({
+    Key? key,
+    required this.renderer,
+    required this.connection,
+  }) : super(key: key);
 
   @override
   State<RemoteConnection> createState() => _RemoteConnectionState();
@@ -24,10 +29,14 @@ class _RemoteConnectionState extends State<RemoteConnection> {
           ),
         ),
         Container(
-          color: widget.connection.videoEnabled ? Colors.transparent : Colors.blueGrey[900],
+          color: (widget.connection.videoEnabled ?? true) 
+              ? Colors.transparent 
+              : Colors.blueGrey[900],
           child: Center(
             child: Text(
-              widget.connection.videoEnabled ? '' : widget.connection.name!,
+              (widget.connection.videoEnabled ?? true) 
+                  ? '' 
+                  : widget.connection.name ?? 'Unknown',
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 30,
@@ -36,22 +45,26 @@ class _RemoteConnectionState extends State<RemoteConnection> {
           ),
         ),
         Positioned(
+          bottom: 10,
+          left: 10,
           child: Container(
             padding: const EdgeInsets.all(5),
             color: Colors.black54,
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  widget.connection.name!,
+                  widget.connection.name ?? 'Unknown',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 10,
                   ),
                 ),
+                const SizedBox(width: 5),
                 Icon(
-                  widget.connection.audioEnabled ? Icons.mic : Icons.mic_off,
+                  (widget.connection.audioEnabled ?? true) 
+                      ? Icons.mic 
+                      : Icons.mic_off,
                   color: Colors.white,
                   size: 15,
                 ),

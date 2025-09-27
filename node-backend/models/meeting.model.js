@@ -1,5 +1,5 @@
+// models/meeting.model.js
 const mongoose = require("mongoose");
-const { Schema } = mongoose;
 
 const meetingSchema = new mongoose.Schema(
     {
@@ -13,7 +13,8 @@ const meetingSchema = new mongoose.Schema(
         },
         startTime: {
             type: Date,
-            required: true
+            required: true,
+            default: Date.now
         },
         meetingUsers: [
             {
@@ -21,7 +22,8 @@ const meetingSchema = new mongoose.Schema(
                 ref: "MeetingUser"
             }
         ]
-    }, {
+    }, 
+    {
         toJSON: {
             transform: function (doc, ret) {
                 ret.id = ret._id.toString();
@@ -29,10 +31,10 @@ const meetingSchema = new mongoose.Schema(
                 delete ret.__v;
             }
         },
-        timestamps: true // Moved timestamps into options object
+        timestamps: true
     }
 );
 
 const Meeting = mongoose.model("Meeting", meetingSchema);
 
-module.exports = Meeting; // Clean export (no comment needed)
+module.exports = { meeting: Meeting };

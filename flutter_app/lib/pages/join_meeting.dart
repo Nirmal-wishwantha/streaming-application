@@ -1,11 +1,9 @@
-//lib/pages/join_meeting.dart
-
+// lib/pages/join_meeting.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_app/model/meeting_details.dart';
-import 'package:snippet_coder_utils/FormHelper.dart';
+import 'package:flutter_app/pages/meeting_page.dart';
 
 class JoinScreen extends StatefulWidget {
-  // final String? meetingId;
   final MeetingDetails? meetingDetails;
 
   const JoinScreen({Key? key, this.meetingDetails}) : super(key: key);
@@ -22,7 +20,7 @@ class _JoinScreenState extends State<JoinScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Joining App"),
+        title: const Text("Join Meeting"),
         backgroundColor: Colors.redAccent,
       ),
       body: Form(
@@ -39,19 +37,17 @@ class _JoinScreenState extends State<JoinScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const SizedBox(
-              height: 20,
-            ),
+            const SizedBox(height: 20),
             TextFormField(
               decoration: InputDecoration(
                 labelText: "Enter your name",
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide(color: Colors.grey),
+                  borderSide: const BorderSide(color: Colors.grey),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide(color: Colors.redAccent),
+                  borderSide: const BorderSide(color: Colors.redAccent),
                 ),
               ),
               validator: (val) {
@@ -64,38 +60,23 @@ class _JoinScreenState extends State<JoinScreen> {
                 userName = val;
               },
             ),
-            const SizedBox(
-              height: 20,
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                Flexible(
-                  child: ElevatedButton(
-                    onPressed: () {
-                      if (validateAndSave()) {
-                        //meeting:
-                      }
-                    },
-                    child: FormHelper.submitButton(
-                      "join"
-                      (){
-                        if(validateAndSave()){
-                          Navigator.pushReplacement(
-                            context, MatirialPageRoute(builder:{
-                              return MeetingPage(
-                                meetingId: widget.meetingDetail!.id,
-                                name:userName,
-                                meetingdetails:widget.meetingDetail!,
-                              )
-                            }
-                            )
-                        }
-                      }
+            const SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: () {
+                if (validateAndSave()) {
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => MeetingPage(
+                        meetingId: widget.meetingDetails!.id,
+                        name: userName,
+                        meetingDetail: widget.meetingDetails!,
+                      ),
                     ),
-                  ),
-                )
-              ],
+                  );
+                }
+              },
+              child: const Text("Join Meeting"),
             ),
           ],
         ),

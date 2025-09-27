@@ -1,55 +1,53 @@
-const { Promise } = require("mongoose");
+// utils/meeting-helper.js
 const meetingServices = require("../services/meeting.service");
-const { MeetingPayloadEnum, meetingPayloadEnum } = require("../utils/meeting-payload.enum");
+const { meetingPayloadEnum } = require("../utils/meeting-payload.enum");
 
 async function joinMeeting(meetingId, socket, meetingServer, payload) {
-
     const { userId, name } = payload.data;
 
-    meetingServer.isMeetingPresent(meetingId, async (error, result) => {
-
+    meetingServices.isMeetingPresent(meetingId, async (error, result) => {
         if (error && !result) {
             sendMessage(socket, {
                 type: meetingPayloadEnum.NOT_FOUND
             });
+            return;
         }
+        
         if (result) {
-            addUser(socket, { meetingId, userId, name }).then((result) => {
-                if (result) {
-                    sendMessage(socket, {
-                        type: meetingPayloadEnum.JOINED_MEETING, data: {
-                            userId
-                        }
-                    });
+            addUser(socket, { meetingId, userId, name })
+                .then((result) => {
+                    if (result) {
+                        sendMessage(socket, {
+                            type: meetingPayloadEnum.JOINED_MEETING, 
+                            data: { userId }
+                        });
 
-                    //not
-                    broadcastUser(meetingId, socket, meetingServer, {
-                        type: meetingPayloadEnum.USER_JOINED,
-                        data: {
-                            userId,
-                            name,
-                            ...payload.data
-                        }
-                    });
-
-                }
-            }, (error) => {
-                console.log(error);
-            });
+                        broadcastUsers(meetingId, socket, meetingServer, {
+                            type: meetingPayloadEnum.USER_JOINED,
+                            data: {
+                                userId,
+                                name,
+                                ...payload.data
+                            }
+                        });
+                    }
+                })
+                .catch((error) => {
+                    console.log(error);
+                });
         }
     });
 }
 
-
 function forwardConnectionRequest(meetingId, socket, meetingServer, payload) {
-    const { userId, otherUserid, name } = payload.data;
+    const { userId, otherUserId, name } = payload.data;
 
     var model = {
         meetingId: meetingId,
-        userId: otherUserid
+        userId: otherUserId
     };
 
-    meetingServices.getAllMeetingUsers(model, (error, result) => {
+    meetingServices.getMeetingUser(model, (error, result) => {
         if (result) {
             var sendPayload = JSON.stringify({
                 type: meetingPayloadEnum.CONNECTION_REQUEST,
@@ -58,25 +56,22 @@ function forwardConnectionRequest(meetingId, socket, meetingServer, payload) {
                     name,
                     ...payload.data
                 }
-            })
+            });
 
-            meetingServer.to(result.socketId).emit('massage', sendPayload)
+            meetingServer.to(result.socketId).emit('message', sendPayload);
         }
-    })
+    });
 }
 
-
-
-
 function forwardIceCandidate(meetingId, socket, meetingServer, payload) {
-    const { userId, otherUserid, candidate } = payload.data;
+    const { userId, otherUserId, candidate } = payload.data;
 
     var model = {
         meetingId: meetingId,
-        userId: otherUserid
+        userId: otherUserId
     };
 
-    meetingServices.getAllMeetingUsers(model, (error, result) => {
+    meetingServices.getMeetingUser(model, (error, result) => {
         if (result) {
             var sendPayload = JSON.stringify({
                 type: meetingPayloadEnum.ICECANDIDATE,
@@ -85,24 +80,22 @@ function forwardIceCandidate(meetingId, socket, meetingServer, payload) {
                     candidate,
                     ...payload.data
                 }
-            })
+            });
 
-            meetingServer.to(result.socketId).emit('massage', sendPayload)
+            meetingServer.to(result.socketId).emit('message', sendPayload);
         }
-    })
+    });
 }
 
-
-
 function forwardOfferSDP(meetingId, socket, meetingServer, payload) {
-    const { userId, otherUserid, sdp } = payload.data;
+    const { userId, otherUserId, sdp } = payload.data;
 
     var model = {
         meetingId: meetingId,
-        userId: otherUserid
+        userId: otherUserId
     };
 
-    meetingServices.getAllMeetingUsers(model, (error, result) => {
+    meetingServices.getMeetingUser(model, (error, result) => {
         if (result) {
             var sendPayload = JSON.stringify({
                 type: meetingPayloadEnum.OFFER_SDP,
@@ -111,116 +104,81 @@ function forwardOfferSDP(meetingId, socket, meetingServer, payload) {
                     sdp,
                     ...payload.data
                 }
-            })
+            });
 
-            meetingServer.to(result.socketId).emit('massage', sendPayload)
+            meetingServer.to(result.socketId).emit('message', sendPayload);
         }
-    })
+    });
 }
 
-
-
-
-function forwardAnserSDP(meetingId, socket, meetingServer, payload) {
-    const { userId, otherUserid, sdp } = payload.data;
+function forwardAnswerSDP(meetingId, socket, meetingServer, payload) {
+    const { userId, otherUserId, sdp } = payload.data;
 
     var model = {
         meetingId: meetingId,
-        userId: otherUserid
+        userId: otherUserId
     };
 
-    meetingServices.getAllMeetingUsers(model, (error, result) => {
+    meetingServices.getMeetingUser(model, (error, result) => {
         if (result) {
             var sendPayload = JSON.stringify({
-                type: meetingPayloadEnum.ANSER_SDP,
+                type: meetingPayloadEnum.ANSWER_SDP,
                 data: {
                     userId,
                     sdp,
                     ...payload.data
                 }
-            })
+            });
 
-            meetingServer.to(result.socketId).emit('massage', sendPayload)
+            meetingServer.to(result.socketId).emit('message', sendPayload);
         }
-    })
+    });
 }
-
-
 
 function endMeeting(meetingId, socket, meetingServer, payload) {
     const { userId } = payload.data;
 
-    broadcastUser.apply(meetingId, socket, meetingServer, {
-        type: MeetingPayloadEnum.MEETING_ENDED,
-        data: {
-            userId: userId
-        }
+    broadcastUsers(meetingId, socket, meetingServer, {
+        type: meetingPayloadEnum.MEETING_ENDED,
+        data: { userId: userId }
     });
 
     meetingServices.getAllMeetingUsers(meetingId, (error, result) => {
-        for (let i = 0; i < result.length; i++) {
-            const meetingUser = result[i];
-            meetingServer.sockets.connected[meetingUser.socketId].disconnect();
+        if (result) {
+            for (let i = 0; i < result.length; i++) {
+                const meetingUser = result[i];
+                const socketId = meetingUser.socketId;
+                if (meetingServer.sockets.sockets.get(socketId)) {
+                    meetingServer.sockets.sockets.get(socketId).disconnect();
+                }
+            }
         }
-
-    })
+    });
 }
-
-
-
 
 function forwardEvent(meetingId, socket, meetingServer, payload) {
     const { userId } = payload.data;
 
-    broadcastUser.apply(meetingId, socket, meetingServer, {
+    broadcastUsers(meetingId, socket, meetingServer, {
         type: payload.type,
         data: {
             userId: userId,
             ...payload.data,
         }
     });
-
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 function userLeft(meetingId, socket, meetingServer, payload) {
     const { userId } = payload.data;
 
-    broadcastUser.apply(meetingId, socket, meetingServer, {
-
-        type: MeetingPayloadEnum.USER_LEFT,
-        data: {
-            userId: userId
-        }
+    broadcastUsers(meetingId, socket, meetingServer, {
+        type: meetingPayloadEnum.USER_LEFT,
+        data: { userId: userId }
     });
 }
 
-
-
-
-
-
-
-
-
-
 function addUser(socket, { meetingId, userId, name }) {
-
-    let Promise = new Promise(function (resolve, reject) {
-
+    return new Promise(function (resolve, reject) {
         meetingServices.getMeetingUser({ meetingId, userId }, (error, results) => {
             if (!results) {
                 var model = {
@@ -240,8 +198,7 @@ function addUser(socket, { meetingId, userId, name }) {
                         reject(error);
                     }
                 });
-            }
-            else {
+            } else {
                 meetingServices.updateMeetingUser({
                     userId: userId,
                     socketId: socket.id,
@@ -256,30 +213,23 @@ function addUser(socket, { meetingId, userId, name }) {
             }
         });
     });
-
-    return Promise;
 }
-
 
 function sendMessage(socket, payload) {
-    socket.send(JSON.stringify(payload));
+    socket.emit('message', JSON.stringify(payload));
 }
 
-function broadcastUser(meetId, socket, meetingServer, payload) {
-    socket.broadcast.email("massage", JSON.stringify(payload));
+function broadcastUsers(meetingId, socket, meetingServer, payload) {
+    socket.broadcast.emit('message', JSON.stringify(payload));
 }
-
-
-
 
 module.exports = {
     joinMeeting,
     forwardConnectionRequest,
     forwardIceCandidate,
-    forwardIceCandidate,
     forwardOfferSDP,
-    forwardAnserSDP,
+    forwardAnswerSDP,
     userLeft,
     endMeeting,
     forwardEvent
-}
+};

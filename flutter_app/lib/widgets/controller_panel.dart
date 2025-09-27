@@ -1,5 +1,5 @@
+// lib/widgets/controller_panel.dart
 import 'package:flutter/material.dart';
-import 'package:snippet_coder_utils/FormHelper.dart';
 
 class ControllerPanel extends StatefulWidget {
   final bool? videoEnabled;
@@ -7,7 +7,7 @@ class ControllerPanel extends StatefulWidget {
   final bool? isConnectionFailed;
   final VoidCallback? onVideoToggle;
   final VoidCallback? onAudioToggle;
-  final VoidCallback? onReConnect;
+  final VoidCallback? onMeetingReConnect;
   final VoidCallback? onMeetingEnd;
 
   const ControllerPanel({
@@ -17,7 +17,7 @@ class ControllerPanel extends StatefulWidget {
     this.isConnectionFailed,
     this.onVideoToggle,
     this.onAudioToggle,
-    this.onReConnect,
+    this.onMeetingReConnect,
     this.onMeetingEnd,
   });
 
@@ -29,34 +29,34 @@ class _ControllerPanelState extends State<ControllerPanel> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: const Color.fromARGB(255, 96, 125, 139), // Fixed: blueGrey(900) as Color
+      color: Colors.blueGrey[900],
       height: 60.0,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: _buildControllers(), // Fixed: method name and call
+        children: _buildControllers(),
       ),
     );
   }
 
   List<Widget> _buildControllers() {
-    final isConnectionFailed = widget.isConnectionFailed ?? false; // Fixed: null safety and method name
+    final isConnectionFailed = widget.isConnectionFailed ?? false;
 
     if (!isConnectionFailed) {
       return <Widget>[
         IconButton(
-          onPressed: widget.onVideoToggle, // Fixed: widget. prefix
+          onPressed: widget.onVideoToggle,
           icon: Icon(
-            widget.videoEnabled ?? false ? Icons.videocam : Icons.videocam_off, // Fixed: conditional syntax and null safety
+            (widget.videoEnabled ?? false) ? Icons.videocam : Icons.videocam_off,
             color: Colors.white,
-            size: 32.0, // Fixed: iconSize → size
+            size: 32.0,
           ),
         ),
         IconButton(
-          onPressed: widget.onAudioToggle, // Fixed: widget. prefix
+          onPressed: widget.onAudioToggle,
           icon: Icon(
-            widget.audioEnabled ?? false ? Icons.mic : Icons.mic_off, // Fixed: conditional syntax and null safety
+            (widget.audioEnabled ?? false) ? Icons.mic : Icons.mic_off,
             color: Colors.white,
-            size: 32.0, // Fixed: iconSize → size
+            size: 32.0,
           ),
         ),
         const SizedBox(width: 16.0),
@@ -70,21 +70,26 @@ class _ControllerPanelState extends State<ControllerPanel> {
             icon: const Icon(
               Icons.call_end,
               color: Colors.white,
-              size: 32.0, // Fixed: iconSize → size
+              size: 32.0,
             ),
-            onPressed: widget.onMeetingEnd, // Fixed: widget. prefix
+            onPressed: widget.onMeetingEnd,
           ),
         ),
       ];
     } else {
       return <Widget>[
-        FormHelper.submitButton(
-          "Reconnect",
-          () => widget.onReConnect?.call(), // Fixed: safe call with ?
-          btnColor: Colors.red,
-          borderRadius: 10,
-          width: 200,
-          height: 40,
+        ElevatedButton(
+          onPressed: widget.onMeetingReConnect,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.red,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+          child: const Text(
+            "Reconnect",
+            style: TextStyle(color: Colors.white),
+          ),
         ),
       ];
     }
